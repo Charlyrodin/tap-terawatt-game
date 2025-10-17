@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="es">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tap TeraWatt</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: white;
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 400px;
+            margin: 0 auto;
+            height: 100%;
+            position: relative;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(90deg, #ff6b35, #f7931e);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.1) 10px,
+                rgba(255, 255, 255, 0.1) 20px
+            );
+            animation: slide 3s linear infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-50px); }
+            100% { transform: translateX(50px); }
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        .level-info {
+            font-size: 14px;
+            margin-top: 5px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .navigation {
+            display: flex;
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: #ccc;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tab.active {
+            color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+            border-bottom: 2px solid #ffd700;
+        }
+
+        .nav-tab:hover {
+            color: #ffd700;
+        }
+
+        .tab-content {
+            display: none;
+            height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .energy-display {
+            background: rgba(0, 0, 0, 0.7);
+            margin: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .energy-amount {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        .energy-per-second {
+            font-size: 14px;
+            color: #00ff88;
+            margin-top: 5px;
+        }
+
+        .main-generator {
+            text-align: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .generator-button {
+            width: 250px;
+            height: auto;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff6b35, #f7931e, #ff4757);
+            cursor: pointer;
+            transition: all 0.1s ease;
+            position: relative;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.5);
+        }
+
+        .generator-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.8);
+        }
+
+        .generator-button::before {
+            content: '⚡';
+            position: absolute;
+            font-size: 50px;
+            animation: pulse 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .click-effect {
+            position: absolute;
+            color: #ffd700;
+            font-size: 20px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 10px #ffd700;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80px) scale(1.2);
+            }
+        }
+
+        .upgrades-section {
+            padding: 15px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #ffd700;
+            text-align: center;
+        }
+
+        .upgrade-category {
+            margin-bottom: 20px;
+        }
+
+        .category-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ff6b35;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255, 107, 53, 0.1);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .upgrade-item {
+            background: linear-gradient(90deg, rgba(255, 107, 53, 0.2), rgba(247, 147, 30, 0.2));
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upgrade-item:hover {
+            border-color: #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .upgrade-item.affordable {
+            border-color: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        .upgrade-item.unaffordable {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .upgrade-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .upgrade-level {
+            background: rgba(255, 215, 0, 0.2);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            color: #ffd700;
+        }
+
+        .upgrade-description {
+            font-size: 12px;
+            color: #ccc;
+            margin-bottom: 6px;
+        }
+
+        .upgrade-cost {
+            font-weight: bold;
+            color: #ffd700;
+            font-size: 13px;
+        }
+
+        .tasks-section {
+            padding: 15px;
+        }
+
+        .task-item {
+            background: rgba(0, 0, 0, 0.5);
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .task-reward {
+            color: #00ff88;
+            font-size: 14px;
+        }
+
+        .task-button {
+            padding: 8px 16px;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .task-button:hover {
+            background: #f7931e;
+        }
+
+        .task-button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        .cards-section {
+            padding: 15px;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .card-item {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.3), rgba(247, 147, 30, 0.3));
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .card-item:hover {
+            border-color: #ffd700;
+            transform: translateY(-3px);
+        }
+
+        .card-item.owned {
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .card-icon {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .card-name {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .card-bonus {
+            color: #00ff88;
+            font-size: 12px;
+        }
+
+        .special-section {
+            padding: 15px;
+        }
+
+        .code-input-container {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .code-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .code-input:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .code-button {
+            width: 100%;
+            padding: 12px;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .code-button:hover {
+            background: #f7931e;
+        }
+
+        .referral-section {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .referral-code {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 18px;
+            color: #ffd700;
+            border: 1px solid #ffd700;
+        }
+
+        .stats-section {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: #ccc;
+        }
+
+        .stat-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .achievement-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px solid #ffd700;
+            text-align: center;
+            z-index: 1000;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            animation: achievementPop 0.5s ease-out;
+        }
+
+        @keyframes achievementPop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .loading-indicator {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffd700;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .daily-bonus {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            margin: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .daily-bonus:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .daily-bonus.claimed {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35, #f7931e);
+            transition: width 0.3s ease;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="game-container">
+   <div class="header">
+    <h1 class="game-title" id="gameTitle">Tap TeraWatt</h1>
+    <div class="level-info"><span>Nivel <span id="playerLevel">1</span></span>
+     <div class="progress-bar">
+      <div class="progress-fill" id="expProgress" style="width: 0%"></div>
+     </div>
+    </div>
+   </div>
+   <div class="navigation"><button class="nav-tab active" onclick="switchTab('home')">🏠 Inicio</button> <button class="nav-tab" onclick="switchTab('upgrades')">⚡ Mejoras</button> <button class="nav-tab" onclick="switchTab('tasks')">📋 Tareas</button> <button class="nav-tab" onclick="switchTab('cards')">🃏 Cartas</button> <button class="nav-tab" onclick="switchTab('special')">🎁 Especial</button>
+   </div><!-- TAB: INICIO -->
+   <div id="home" class="tab-content active">
+    <div class="daily-bonus" id="dailyBonus" onclick="claimDailyBonus()">
+     <div>
+      🎁 Recompensa Diaria
+     </div>
+     <div id="dailyBonusText">
+      ¡Reclama 1000 TeraWatt!
+     </div>
+    </div>
+    <div class="energy-display">
+     <div class="energy-amount" id="energyAmount">
+      0 ⚡
+     </div>
+     <div class="energy-per-second" id="energyPerSecond">
+      +0 ⚡/seg
+     </div>
+    </div>
+    <div class="main-generator"><img src="/orbe_normal.png" class="generator-button" id="generatorButton" alt="Generador de TeraWatt">
+    </div>
+    <div class="stats-section">
+     <div class="stat-item"><span class="stat-label">Total Generado:</span> <span class="stat-value" id="totalEarned">0 ⚡</span>
+     </div>
+     <div class="stat-item"><span class="stat-label">Energía por Tap:</span> <span class="stat-value" id="energyPerClick">1 ⚡</span>
+     </div>
+     <div class="stat-item"><span class="stat-label">Referidos:</span> <span class="stat-value" id="referralCount">0</span>
+     </div>
+    </div>
+   </div><!-- TAB: MEJORAS -->
+   <div id="upgrades" class="tab-content">
+    <div class="upgrades-section">
+     <div class="section-title">
+      ⚡ CENTRAL ELÉCTRICA
+     </div>
+     <div id="upgradesList"></div>
+    </div>
+   </div><!-- TAB: TAREAS -->
+   <div id="tasks" class="tab-content">
+    <div class="tasks-section">
+     <div class="section-title">
+      📋 TAREAS DIARIAS
+     </div>
+     <div id="tasksList"></div>
+    </div>
+   </div><!-- TAB: CARTAS -->
+   <div id="cards" class="tab-content">
+    <div class="cards-section">
+     <div class="section-title">
+      🃏 CARTAS DE PODER
+     </div>
+     <div class="cards-grid" id="cardsList"></div>
+    </div>
+   </div><!-- TAB: ESPECIAL -->
+   <div id="special" class="tab-content">
+    <div class="special-section">
+     <div class="section-title">
+      🎁 CÓDIGOS ESPECIALES
+     </div>
+     <div class="code-input-container">
+      <h3>Código del Día</h3><input type="text" class="code-input" id="specialCode" placeholder="Ingresa el código especial"> <button class="code-button" onclick="redeemCode()">Canjear Código</button>
+     </div>
+     <div class="referral-section">
+      <h3>🤝 Sistema de Referidos</h3>
+      <p>Invita amigos y gana 5000 TeraWatt por cada uno</p>
+      <div class="referral-code" id="referralCode">
+       TW-PLAYER-001
+      </div><button class="code-button" onclick="copyReferralCode()">Copiar Código</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // Configuración del juego
+        const defaultConfig = {
+            game_title: "Tap TeraWatt",
+            tap_button_text: "¡TAP!",
+            currency_name: "⚡ TeraWatt"
+        };
+
+        // Estado del juego
+        let gameState = {
+            energy: 0,
+            energyPerClick: 1,
+            energyPerSecond: 0,
+            totalEarned: 0,
+            level: 1,
+            experience: 0,
+            upgrades: {},
+            achievements: new Set(),
+            cards: new Set(),
+            dailyTasks: {},
+            referrals: 0,
+            lastDailyClaim: null,
+            lastSave: Date.now(),
+            specialCodesUsed: new Set()
+        };
+
+        // Códigos especiales válidos
+        const specialCodes = {
+            'TERAWATT2024': { reward: 10000, description: '10K TeraWatt' },
+            'ELECTRIC': { reward: 5000, description: '5K TeraWatt' },
+            'POWER': { reward: 7500, description: '7.5K TeraWatt' },
+            'ENERGY': { reward: 3000, description: '3K TeraWatt' },
+            'VOLTAGE': { reward: 15000, description: '15K TeraWatt' }
+        };
+
+        // Definición de mejoras por categorías
+        const upgradeCategories = [
+            {
+                name: "🔋 Generadores Básicos",
+                upgrades: [
+                    {
+                        id: 'battery',
+                        name: '🔋 Batería AA',
+                        description: '+1 TeraWatt/seg',
+                        baseCost: 15,
+                        effect: { energyPerSecond: 1 },
+                        maxLevel: 100
+                    },
+                    {
+                        id: 'power_click',
+                        name: '⚡ Amplificador',
+                        description: '+1 TeraWatt por tap',
+                        baseCost: 50,
+                        effect: { energyPerClick: 1 },
+                        maxLevel: 50
+                    }
+                ]
+            },
+            {
+                name: "☀️ Energía Renovable",
+                upgrades: [
+                    {
+                        id: 'solar_panel',
+                        name: '☀️ Panel Solar',
+                        description: '+5 TeraWatt/seg',
+                        baseCost: 100,
+                        effect: { energyPerSecond: 5 },
+                        maxLevel: 25
+                    },
+                    {
+                        id: 'wind_turbine',
+                        name: '💨 Turbina Eólica',
+                        description: '+15 TeraWatt/seg',
+                        baseCost: 500,
+                        effect: { energyPerSecond: 15 },
+                        maxLevel: 20
+                    }
+                ]
+            },
+            {
+                name: "⚡ Plantas de Energía",
+                upgrades: [
+                    {
+                        id: 'coal_plant',
+                        name: '🏭 Planta de Carbón',
+                        description: '+50 TeraWatt/seg',
+                        baseCost: 2000,
+                        effect: { energyPerSecond: 50 },
+                        maxLevel: 15
+                    },
+                    {
+                        id: 'nuclear_plant',
+                        name: '☢️ Planta Nuclear',
+                        description: '+200 TeraWatt/seg',
+                        baseCost: 10000,
+                        effect: { energyPerSecond: 200 },
+                        maxLevel: 10
+                    }
+                ]
+            },
+            {
+                name: "🌟 Tecnología Avanzada",
+                upgrades: [
+                    {
+                        id: 'fusion_reactor',
+                        name: '🌟 Reactor de Fusión',
+                        description: '+1000 TeraWatt/seg',
+                        baseCost: 100000,
+                        effect: { energyPerSecond: 1000 },
+                        maxLevel: 5
+                    },
+                    {
+                        id: 'quantum_generator',
+                        name: '🔬 Generador Cuántico',
+                        description: '+5000 TeraWatt/seg',
+                        baseCost: 1000000,
+                        effect: { energyPerSecond: 5000 },
+                        maxLevel: 3
+                    }
+                ]
+            }
+        ];
+
+        // Tareas diarias
+        const dailyTasks = [
+            {
+                id: 'tap_100',
+                title: 'Toca 100 veces',
+                reward: 1000,
+                requirement: () => gameState.totalEarned >= 100,
+                description: 'Genera 100 TeraWatt tocando'
+            },
+            {
+                id: 'buy_upgrade',
+                title: 'Compra una mejora',
+                reward: 2000,
+                requirement: () => Object.keys(gameState.upgrades).length > 0,
+                description: 'Compra cualquier mejora'
+            },
+            {
+                id: 'reach_level_2',
+                title: 'Alcanza nivel 2',
+                reward: 5000,
+                requirement: () => gameState.level >= 2,
+                description: 'Sube al nivel 2'
+            },
+            {
+                id: 'earn_1000',
+                title: 'Gana 1000 TeraWatt',
+                reward: 3000,
+                requirement: () => gameState.totalEarned >= 1000,
+                description: 'Acumula 1000 TeraWatt en total'
+            }
+        ];
+
+        // Cartas coleccionables
+        const cardDefinitions = [
+            {
+                id: 'tesla_coil',
+                name: 'Bobina Tesla',
+                icon: '⚡',
+                bonus: '+10% energía por tap',
+                cost: 5000,
+                effect: { clickMultiplier: 1.1 }
+            },
+            {
+                id: 'lightning_rod',
+                name: 'Pararrayos',
+                icon: '🌩️',
+                bonus: '+5% energía/seg',
+                cost: 10000,
+                effect: { passiveMultiplier: 1.05 }
+            },
+            {
+                id: 'power_grid',
+                name: 'Red Eléctrica',
+                icon: '🔌',
+                bonus: '+15% energía total',
+                cost: 25000,
+                effect: { totalMultiplier: 1.15 }
+            },
+            {
+                id: 'superconductor',
+                name: 'Superconductor',
+                icon: '🧲',
+                bonus: '+20% eficiencia',
+                cost: 50000,
+                effect: { efficiencyMultiplier: 1.2 }
+            }
+        ];
+
+        // Referencias DOM
+        const elements = {
+            energyAmount: document.getElementById('energyAmount'),
+            energyPerSecond: document.getElementById('energyPerSecond'),
+            energyPerClick: document.getElementById('energyPerClick'),
+            totalEarned: document.getElementById('totalEarned'),
+            referralCount: document.getElementById('referralCount'),
+            playerLevel: document.getElementById('playerLevel'),
+            expProgress: document.getElementById('expProgress'),
+            generatorButton: document.getElementById('generatorButton'),
+            upgradesList: document.getElementById('upgradesList'),
+            tasksList: document.getElementById('tasksList'),
+            cardsList: document.getElementById('cardsList'),
+            gameTitle: document.getElementById('gameTitle'),
+            tapButtonText: document.getElementById('tapButtonText'),
+            dailyBonus: document.getElementById('dailyBonus'),
+            dailyBonusText: document.getElementById('dailyBonusText'),
+            referralCode: document.getElementById('referralCode')
+        };
+
+        // Manejador de datos
+        const dataHandler = {
+            onDataChanged(data) {
+                if (data.length > 0) {
+                    const saveData = data[0];
+                    gameState.energy = saveData.energy || 0;
+                    gameState.energyPerClick = saveData.energy_per_click || 1;
+                    gameState.energyPerSecond = saveData.energy_per_second || 0;
+                    gameState.totalEarned = saveData.total_earned || 0;
+                    gameState.level = saveData.level || 1;
+                    gameState.experience = saveData.experience || 0;
+                    gameState.upgrades = saveData.upgrades ? JSON.parse(saveData.upgrades) : {};
+                    gameState.achievements = saveData.achievements ? new Set(JSON.parse(saveData.achievements)) : new Set();
+                    gameState.cards = saveData.cards ? new Set(JSON.parse(saveData.cards)) : new Set();
+                    gameState.dailyTasks = saveData.daily_tasks ? JSON.parse(saveData.daily_tasks) : {};
+                    gameState.referrals = saveData.referrals || 0;
+                    gameState.lastDailyClaim = saveData.last_daily_claim ? new Date(saveData.last_daily_claim) : null;
+                    gameState.lastSave = saveData.last_save ? new Date(saveData.last_save).getTime() : Date.now();
+                    gameState.specialCodesUsed = saveData.special_codes_used ? new Set(JSON.parse(saveData.special_codes_used)) : new Set();
+                    
+                    // Calcular energía offline
+                    const offlineTime = Math.min((Date.now() - gameState.lastSave) / 1000, 7200); // Máximo 2 horas
+                    if (offlineTime > 60 && gameState.energyPerSecond > 0) {
+                        const offlineEarnings = Math.floor(gameState.energyPerSecond * offlineTime);
+                        gameState.energy += offlineEarnings;
+                        gameState.totalEarned += offlineEarnings;
+                        showOfflineEarnings(offlineEarnings, offlineTime);
+                    }
+                    
+                    updateDisplay();
+                    renderUpgrades();
+                    renderTasks();
+                    renderCards();
+                    updateDailyBonus();
+                }
+            }
+        };
+
+        // Funciones principales
+        function formatNumber(num) {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return Math.floor(num).toString();
+        }
+
+        function updateDisplay() {
+            const currencyName = window.elementSdk?.config?.currency_name || defaultConfig.currency_name;
+            const symbol = currencyName.split(' ')[1] || '⚡';
+            
+            elements.energyAmount.textContent = `${formatNumber(gameState.energy)} ${symbol}`;
+            elements.energyPerSecond.textContent = `+${formatNumber(gameState.energyPerSecond)} ${symbol}/seg`;
+            elements.energyPerClick.textContent = `${gameState.energyPerClick} ${symbol}`;
+            elements.totalEarned.textContent = `${formatNumber(gameState.totalEarned)} ${symbol}`;
+            elements.referralCount.textContent = gameState.referrals;
+            elements.playerLevel.textContent = gameState.level;
+            
+            // Actualizar barra de experiencia
+            const expForNextLevel = gameState.level * 1000;
+            const expProgress = (gameState.experience / expForNextLevel) * 100;
+            elements.expProgress.style.width = `${Math.min(expProgress, 100)}%`;
+            
+            // Verificar subida de nivel
+            if (gameState.experience >= expForNextLevel) {
+                levelUp();
+            }
+        }
+
+        function levelUp() {
+            gameState.level++;
+            gameState.experience = 0;
+            showAchievement({
+                name: `¡Nivel ${gameState.level}!`,
+                description: `Has alcanzado el nivel ${gameState.level}`
+            });
+            
+            // Recompensa por subir de nivel
+            const levelReward = gameState.level * 500;
+            gameState.energy += levelReward;
+            gameState.totalEarned += levelReward;
+        }
+
+        function generateEnergy() {
+            // --- INICIO DEL CÓDIGO AÑADIDO ---
+            const button = elements.generatorButton;
+            button.src = '/orbe_tocado.png'; // Cambia a la imagen de "tocado"
+            setTimeout(() => {
+                button.src = '/orbe_normal.png'; // Vuelve a la normal después de un instante
+            }, 100);
+            // --- FIN DEL CÓDIGO AÑADIDO ---
+
+            const earnedEnergy = gameState.energyPerClick;
+            gameState.energy += earnedEnergy;
+            // ...el resto de la función sigue igual...
+        }
+
+        function showClickEffect() {
+            const button = elements.generatorButton;
+            const rect = button.getBoundingClientRect();
+            const effect = document.createElement('div');
+            effect.className = 'click-effect';
+            effect.textContent = `+${gameState.energyPerClick}`;
+            effect.style.left = (rect.left + rect.width / 2 - 15) + 'px';
+            effect.style.top = (rect.top + rect.height / 2) + 'px';
+            document.body.appendChild(effect);
+            
+            setTimeout(() => effect.remove(), 1000);
+        }
+
+        function showOfflineEarnings(earnings, time) {
+            const popup = document.createElement('div');
+            popup.className = 'achievement-popup';
+            popup.innerHTML = `
+                <h3>¡Bienvenido de vuelta!</h3>
+                <p>Estuviste ausente ${Math.floor(time / 60)} minutos</p>
+                <p>Ganaste <strong>${formatNumber(earnings)} ⚡</strong> mientras no estabas</p>
+                <button onclick="this.parentElement.remove()" style="margin-top: 10px; padding: 8px 16px; background: #ffd700; color: #000; border: none; border-radius: 5px; cursor: pointer;">¡Genial!</button>
+            `;
+            document.body.appendChild(popup);
+        }
+
+        function switchTab(tabName) {
+            // Ocultar todas las pestañas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Mostrar pestaña seleccionada
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function calculateUpgradeCost(upgrade, level) {
+            return Math.floor(upgrade.baseCost * Math.pow(1.15, level));
+        }
+
+        function buyUpgrade(upgradeId) {
+            const upgrade = findUpgradeById(upgradeId);
+            if (!upgrade) return;
+            
+            const currentLevel = gameState.upgrades[upgradeId] || 0;
+            if (currentLevel >= upgrade.maxLevel) return;
+            
+            const cost = calculateUpgradeCost(upgrade, currentLevel);
+            if (gameState.energy < cost) return;
+            
+            // Mostrar indicador de carga
+            const upgradeElement = document.querySelector(`[data-upgrade="${upgradeId}"]`);
+            const originalContent = upgradeElement.innerHTML;
+            upgradeElement.innerHTML = '<div class="loading-indicator"></div> Comprando...';
+            
+            setTimeout(async () => {
+                gameState.energy -= cost;
+                gameState.upgrades[upgradeId] = currentLevel + 1;
+                gameState.experience += cost / 10;
+                
+                // Aplicar efectos
+                if (upgrade.effect.energyPerClick) {
+                    gameState.energyPerClick += upgrade.effect.energyPerClick;
+                }
+                if (upgrade.effect.energyPerSecond) {
+                    gameState.energyPerSecond += upgrade.effect.energyPerSecond;
+                }
+                
+                updateDisplay();
+                renderUpgrades();
+                checkTaskCompletion();
+                await saveGame();
+                
+                // Restaurar contenido
+                upgradeElement.innerHTML = originalContent;
+            }, 300);
+        }
+
+        function findUpgradeById(id) {
+            for (const category of upgradeCategories) {
+                const upgrade = category.upgrades.find(u => u.id === id);
+                if (upgrade) return upgrade;
+            }
+            return null;
+        }
+
+        function renderUpgrades() {
+            elements.upgradesList.innerHTML = '';
+            
+            upgradeCategories.forEach(category => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'upgrade-category';
+                
+                const categoryTitle = document.createElement('div');
+                categoryTitle.className = 'category-title';
+                categoryTitle.textContent = category.name;
+                categoryDiv.appendChild(categoryTitle);
+                
+                category.upgrades.forEach(upgrade => {
+                    const level = gameState.upgrades[upgrade.id] || 0;
+                    const cost = calculateUpgradeCost(upgrade, level);
+                    const canAfford = gameState.energy >= cost;
+                    const maxed = level >= upgrade.maxLevel;
+                    
+                    const upgradeElement = document.createElement('div');
+                    upgradeElement.className = `upgrade-item ${canAfford && !maxed ? 'affordable' : 'unaffordable'}`;
+                    upgradeElement.setAttribute('data-upgrade', upgrade.id);
+                    
+                    upgradeElement.innerHTML = `
+                        <div class="upgrade-header">
+                            <span class="upgrade-name">${upgrade.name}</span>
+                            <span class="upgrade-level">Nv. ${level}</span>
+                        </div>
+                        <div class="upgrade-description">${upgrade.description}</div>
+                        <div class="upgrade-cost">
+                            ${maxed ? '¡MÁXIMO!' : `Costo: ${formatNumber(cost)} ⚡`}
+                        </div>
+                    `;
+                    
+                    if (!maxed && canAfford) {
+                        upgradeElement.addEventListener('click', () => buyUpgrade(upgrade.id));
+                    }
+                    
+                    categoryDiv.appendChild(upgradeElement);
+                });
+                
+                elements.upgradesList.appendChild(categoryDiv);
+            });
+        }
+
+        function renderTasks() {
+            elements.tasksList.innerHTML = '';
+            
+            dailyTasks.forEach(task => {
+                const completed = gameState.dailyTasks[task.id] || false;
+                const canComplete = task.requirement() && !completed;
+                
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                
+                taskElement.innerHTML = `
+                    <div class="task-info">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-reward">Recompensa: ${formatNumber(task.reward)} ⚡</div>
+                    </div>
+                    <button class="task-button" ${completed ? 'disabled' : ''} onclick="completeTask('${task.id}')">
+                        ${completed ? '✓ Completada' : canComplete ? 'Reclamar' : 'Pendiente'}
+                    </button>
+                `;
+                
+                elements.tasksList.appendChild(taskElement);
+            });
+        }
+
+        function completeTask(taskId) {
+            const task = dailyTasks.find(t => t.id === taskId);
+            if (!task || gameState.dailyTasks[taskId] || !task.requirement()) return;
+            
+            gameState.dailyTasks[taskId] = true;
+            gameState.energy += task.reward;
+            gameState.totalEarned += task.reward;
+            gameState.experience += task.reward / 5;
+            
+            showAchievement({
+                name: '✓ Tarea Completada',
+                description: `${task.title} - +${formatNumber(task.reward)} ⚡`
+            });
+            
+            updateDisplay();
+            renderTasks();
+            saveGame();
+        }
+
+        function renderCards() {
+            elements.cardsList.innerHTML = '';
+            
+            cardDefinitions.forEach(card => {
+                const owned = gameState.cards.has(card.id);
+                const canAfford = gameState.energy >= card.cost;
+                
+                const cardElement = document.createElement('div');
+                cardElement.className = `card-item ${owned ? 'owned' : ''}`;
+                
+                cardElement.innerHTML = `
+                    <div class="card-icon">${card.icon}</div>
+                    <div class="card-name">${card.name}</div>
+                    <div class="card-bonus">${card.bonus}</div>
+                    <div style="margin-top: 8px; font-size: 12px;">
+                        ${owned ? '✓ Obtenida' : `${formatNumber(card.cost)} ⚡`}
+                    </div>
+                `;
+                
+                if (!owned && canAfford) {
+                    cardElement.addEventListener('click', () => buyCard(card.id));
+                }
+                
+                elements.cardsList.appendChild(cardElement);
+            });
+        }
+
+        function buyCard(cardId) {
+            const card = cardDefinitions.find(c => c.id === cardId);
+            if (!card || gameState.cards.has(cardId) || gameState.energy < card.cost) return;
+            
+            gameState.energy -= card.cost;
+            gameState.cards.add(cardId);
+            gameState.experience += card.cost / 20;
+            
+            // Aplicar efectos de la carta
+            applyCardEffects();
+            
+            showAchievement({
+                name: '🃏 Nueva Carta',
+                description: `Has obtenido: ${card.name}`
+            });
+            
+            updateDisplay();
+            renderCards();
+            saveGame();
+        }
+
+        function applyCardEffects() {
+            // Resetear multiplicadores
+            let clickMultiplier = 1;
+            let passiveMultiplier = 1;
+            
+            // Aplicar efectos de cartas
+            gameState.cards.forEach(cardId => {
+                const card = cardDefinitions.find(c => c.id === cardId);
+                if (card && card.effect) {
+                    if (card.effect.clickMultiplier) clickMultiplier *= card.effect.clickMultiplier;
+                    if (card.effect.passiveMultiplier) passiveMultiplier *= card.effect.passiveMultiplier;
+                }
+            });
+            
+            // Aplicar multiplicadores (simplificado para este ejemplo)
+            // En un juego real, esto sería más complejo
+        }
+
+        function checkTaskCompletion() {
+            dailyTasks.forEach(task => {
+                if (!gameState.dailyTasks[task.id] && task.requirement()) {
+                    // Tarea completada automáticamente
+                }
+            });
+        }
+
+        function claimDailyBonus() {
+            const now = new Date();
+            const lastClaim = gameState.lastDailyClaim;
+            
+            if (lastClaim && now.toDateString() === lastClaim.toDateString()) {
+                return; // Ya reclamado hoy
+            }
+            
+            const bonus = 1000;
+            gameState.energy += bonus;
+            gameState.totalEarned += bonus;
+            gameState.experience += bonus / 10;
+            gameState.lastDailyClaim = now;
+            
+            showAchievement({
+                name: '🎁 Recompensa Diaria',
+                description: `¡Has recibido ${formatNumber(bonus)} ⚡!`
+            });
+            
+            updateDisplay();
+            updateDailyBonus();
+            saveGame();
+        }
+
+        function updateDailyBonus() {
+            const now = new Date();
+            const lastClaim = gameState.lastDailyClaim;
+            const canClaim = !lastClaim || now.toDateString() !== lastClaim.toDateString();
+            
+            if (canClaim) {
+                elements.dailyBonus.classList.remove('claimed');
+                elements.dailyBonusText.textContent = '¡Reclama 1000 TeraWatt!';
+            } else {
+                elements.dailyBonus.classList.add('claimed');
+                elements.dailyBonusText.textContent = 'Ya reclamado hoy';
+            }
+        }
+
+        function redeemCode() {
+            const codeInput = document.getElementById('specialCode');
+            const code = codeInput.value.trim().toUpperCase();
+            
+            if (!code) return;
+            
+            if (gameState.specialCodesUsed.has(code)) {
+                showAchievement({
+                    name: '❌ Código ya usado',
+                    description: 'Este código ya ha sido canjeado'
+                });
+                return;
+            }
+            
+            const specialCode = specialCodes[code];
+            if (!specialCode) {
+                showAchievement({
+                    name: '❌ Código inválido',
+                    description: 'El código ingresado no es válido'
+                });
+                return;
+            }
+            
+            gameState.specialCodesUsed.add(code);
+            gameState.energy += specialCode.reward;
+            gameState.totalEarned += specialCode.reward;
+            gameState.experience += specialCode.reward / 10;
+            
+            showAchievement({
+                name: '🎁 Código Canjeado',
+                description: `¡Has recibido ${specialCode.description}!`
+            });
+            
+            codeInput.value = '';
+            updateDisplay();
+            saveGame();
+        }
+
+        function copyReferralCode() {
+            const code = elements.referralCode.textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showAchievement({
+                    name: '📋 Código Copiado',
+                    description: 'Código de referido copiado al portapapeles'
+                });
+            });
+        }
+
+        function showAchievement(achievement) {
+            const popup = document.createElement('div');
+            popup.className = 'achievement-popup';
+            popup.innerHTML = `
+                <h3>🏆 ${achievement.name}</h3>
+                <p>${achievement.description}</p>
+                <button onclick="this.parentElement.remove()" style="margin-top: 10px; padding: 8px 16px; background: #ffd700; color: #000; border: none; border-radius: 5px; cursor: pointer;">¡Genial!</button>
+            `;
+            document.body.appendChild(popup);
+            
+            setTimeout(() => {
+                if (popup.parentElement) popup.remove();
+            }, 5000);
+        }
+
+        async function saveGame() {
+            // ¡Ya no guardamos en la nada! Ahora usamos nuestro backend.
+            const userId = 'player123'; // Temporalmente, usaremos un ID de jugador fijo.
+            const backendUrl = 'https://tap-terawatt-game.onrender.com/api/save'; // ¡LA URL DE TU SERVIDOR!
+
+            try {
+                const response = await fetch(backendUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        userId: userId,
+                        gameState: gameState
+                    }),
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('Juego guardado con éxito:', result.message);
+                } else {
+                    console.error('Error al guardar el juego:', response.statusText);
+                }
+            } catch (error) {
+                console.error('Error de red al intentar guardar:', error);
+            }
+        }
+
+        async function getCurrentSaveData() {
+            return new Promise((resolve) => {
+                resolve(null);
+            });
+        }
+
+        // Función de renderizado para el SDK de elementos
+        async function render(config) {
+            elements.gameTitle.textContent = config.game_title || defaultConfig.game_title;
+            elements.tapButtonText.textContent = config.tap_button_text || defaultConfig.tap_button_text;
+            updateDisplay();
+        }
+
+        // Configuración del SDK de elementos
+        const elementConfig = {
+            defaultConfig,
+            render,
+            mapToCapabilities: (config) => ({
+                recolorables: [
+                    {
+                        get: () => config.primary_color || '#ff6b35',
+                        set: (value) => {
+                            config.primary_color = value;
+                            window.elementSdk.setConfig({ primary_color: value });
+                            document.documentElement.style.setProperty('--primary-color', value);
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: {
+                    get: () => config.font_family || 'Arial',
+                    set: (value) => {
+                        config.font_family = value;
+                        window.elementSdk.setConfig({ font_family: value });
+                        document.body.style.fontFamily = `${value}, Arial, sans-serif`;
+                    }
+                },
+                fontSizeable: {
+                    get: () => config.font_size || 16,
+                    set: (value) => {
+                        config.font_size = value;
+                        window.elementSdk.setConfig({ font_size: value });
+                        document.documentElement.style.fontSize = `${value}px`;
+                    }
+                }
+            }),
+            mapToEditPanelValues: (config) => new Map([
+                ['game_title', config.game_title || defaultConfig.game_title],
+                ['tap_button_text', config.tap_button_text || defaultConfig.tap_button_text],
+                ['currency_name', config.currency_name || defaultConfig.currency_name]
+            ])
+        };
+
+        // Inicialización
+        async function initGame() {
+            if (window.Telegram && window.Telegram.WebApp) {
+                const tg = window.Telegram.WebApp;
+                tg.ready(); // Informa a Telegram que la app está lista
+
+                // Mostramos un botón nativo de Telegram en la parte inferior
+                tg.MainButton.setText("Tienda de Mejoras");
+                tg.MainButton.show();
+
+                // Configuramos qué pasa cuando el usuario pulsa ese botón
+                tg.MainButton.onClick(() => {
+                    // Preparamos una factura para un producto.
+                    // El 'payload' es un identificador único para tu producto.
+                    const invoicePayload = {
+                        title: "Paquete de Energía Inicial",
+                        description: "Recibe 10,000 TeraWatts para impulsar tu progreso.",
+                        payload: "paquete_energia_10k", // Identificador único de este producto
+                        currency: "XTR", // XTR es el código oficial para Telegram Stars
+                        prices: [{ label: "Energía", amount: 100 }] // El precio en la unidad más pequeña. 100 Stars.
+                    };
+
+                    // Esta función abre la ventana de pago nativa de Telegram
+                    tg.openInvoice(invoicePayload, (status) => {
+                        if (status === 'paid') {
+                            // ¡El pago fue exitoso!
+                            // Aquí le daríamos al jugador su recompensa.
+                            gameState.energy += 10000;
+                            tg.showAlert("¡Pago exitoso! Has recibido 10,000 TeraWatts.");
+                            updateDisplay();
+                            saveGame();
+                        } else if (status === 'cancelled') {
+                            tg.showAlert("Pago cancelado.");
+                        } else {
+                            tg.showAlert(`El pago falló. Estado: ${status}`);
+                        }
+                    });
+                });
+
+            const userId = 'player123'; // Mismo ID temporal
+            const loadUrl = `https://tap-terawatt-game.onrender.com/api/load/${userId}`;
+
+            try {
+                const response = await fetch(loadUrl);
+                if (response.ok) {
+                    const data = await response.json();
+                    // Si encontramos datos, actualizamos nuestro gameState con ellos.
+                    Object.assign(gameState, data.gameState);
+                    console.log('Datos del jugador cargados!');
+                } else {
+                    console.log('Nuevo jugador, empezando de cero.');
+                }
+            } catch (error) {
+                console.error('No se pudo conectar al servidor para cargar datos:', error);
+            }
+            // --- FIN DEL BLOQUE AÑADIDO ---
+
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    console.error('Error initializing data SDK');
+                }
+            }
+            
+            // Inicializar SDK de elementos
+            if (window.elementSdk) {
+                window.elementSdk.init(elementConfig);
+            }
+            
+            // Configurar eventos
+            elements.generatorButton.addEventListener('click', generateEnergy);
+            
+            // Generar código de referido único
+            elements.referralCode.textContent = `TW-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+            
+            // Inicializar display
+            updateDisplay();
+            renderUpgrades();
+            renderTasks();
+            renderCards();
+            updateDailyBonus();
+            
+            // Loop de generación automática
+            setInterval(() => {
+                if (gameState.energyPerSecond > 0) {
+                    gameState.energy += gameState.energyPerSecond;
+                    gameState.totalEarned += gameState.energyPerSecond;
+                    gameState.experience += gameState.energyPerSecond / 10;
+                    updateDisplay();
+                }
+            }, 1000);
+            
+            // Auto-guardado cada 30 segundos
+            setInterval(saveGame, 30000);
+        }
+
+        // Iniciar el juego cuando la página esté lista
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'990162a303b6e0a9',t:'MTc2MDcyMDc3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
